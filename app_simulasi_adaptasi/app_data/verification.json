@@ -1,0 +1,28 @@
+{
+  "passed": true,
+  "tolerance": 1e-09,
+  "max_abs_difference": 2.220446049250313e-16,
+  "counts": {
+    "points": 34,
+    "track_points": 68,
+    "summary_rows": 106,
+    "participant_rows": 1036,
+    "windows": 1693,
+    "episodes": 126
+  },
+  "baseline": {
+    "A_ens": {
+      "auc": 0.8256648374841705,
+      "balacc": 0.7676234698184887,
+      "within": 0.7116233766233766
+    },
+    "B3": {
+      "auc": 0.8902490502321654,
+      "balacc": 0.840227944280287,
+      "within": 0.8845238095238095
+    }
+  },
+  "manifest_sha256": "2493a4f56c8deeeff2aca064a18c97566278b8ff3484a3f23ef0a41f86574df8",
+  "errors": [],
+  "checked_utc": "2026-12-10T16:26:42.993216+00:00"
+}

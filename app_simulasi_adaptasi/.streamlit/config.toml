@@ -1,0 +1,26 @@
+[browser]
+gatherUsageStats = false
+
+[server]
+address = "127.0.0.1"
+
+[client]
+toolbarMode = "minimal"
+
+[theme]
+base = "light"
+primaryColor = "#086d66"
+backgroundColor = "#ffffff"
+secondaryBackgroundColor = "#f3f6f5"
+textColor = "#192e32"
+borderColor = "#d5dfdd"
+# Judul memakai serif bawaan Streamlit (lokal, tanpa unduhan) agar senada
+# dengan naskah skripsi; isi tetap sans-serif.
+font = "sans-serif"
+headingFont = "serif"
+headingFontSizes = ["2.1rem", "1.55rem", "1.25rem", "1.1rem", "1rem", "0.9rem"]
+headingFontWeights = [600, 600, 600, 600, 600, 600]
+baseRadius = "0.3rem"
+
+[theme.sidebar]
+backgroundColor = "#f3f6f5"

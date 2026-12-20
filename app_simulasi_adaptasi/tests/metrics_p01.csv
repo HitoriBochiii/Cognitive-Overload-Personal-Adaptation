@@ -1,0 +1,3 @@
+code,auc_base,auc_new,prob_nonoverload_base,prob_nonoverload_new,prob_overload_base,prob_overload_new,correct_base,correct_new,scheme,point,track
+P01,1.0,1.0,0.5305447563082992,0.5185071362770757,0.7073363177423455,0.6964745880715981,3,3,(b),n=2,A_ens
+P01,1.0,1.0,0.4312195379566907,0.42129037719670165,0.9391768822889612,0.935360440630574,6,6,(b),n=2,B3

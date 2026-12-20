@@ -1,0 +1,3 @@
+* text=auto
+app_simulasi_adaptasi/app_data/* -text
+*.png binary

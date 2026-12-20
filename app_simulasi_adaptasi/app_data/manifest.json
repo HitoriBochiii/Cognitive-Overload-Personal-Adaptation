@@ -1,0 +1,31 @@
+{
+  "created_utc": "2026-12-10T12:03:14.119986+00:00",
+  "sources": {
+    "models/batch-10/exp03_personal_adaptation/exp04_combined/outputs/combined_round4_20261202T101143Z_271dad0f/per_participant_all_schemes.csv": "9c920f669d11fb525d2e7f5afefac3b58d707f778cbe0b24a9c20dd0c8ff2d68",
+    "models/batch-10/exp03_personal_adaptation/exp04_combined/outputs/combined_round4_20261202T101143Z_271dad0f/labels_used.csv": "200cc5ee1b08958fbde753f5361d960cdf112e80a937e7beeaee10745b8ead67",
+    "models/data/v4_self_reported_rating/episode_ratings.csv": "9f7ab8997fe84549e222c82f4ae0c968b07e13d53464da48444d383138aef686",
+    "models/batch-10/exp03_personal_adaptation/exp04_combined/outputs/combined_round4_20261202T101143Z_271dad0f/manifest.json": "400f88e03a4e0358f72ca118f736e27eaf3ab53118826d6803c98c4b08b96501",
+    "models/batch-10/exp03_personal_adaptation/exp00_baseline_repro/outputs/nested_round3_20261201T141423Z_05fe301a/trackA_ens_outer_windows.csv": "dce735c39b802d506ff68b98be84be21ac962d6859fbb02b82e91b36d2f39190",
+    "models/batch-10/exp03_personal_adaptation/exp00_baseline_repro/outputs/nested_round3_20261201T141423Z_05fe301a/trackA_ens_outer_predictions.csv": "88afff9c0da82d8f15ffa80ff7938b0cf6a335a3185b67589c1d6f30e77a6e2e",
+    "models/batch-10/exp03_personal_adaptation/exp00_baseline_repro/outputs/nested_round3_20261201T141423Z_05fe301a/trackB3_outer_predictions.csv": "43c2756a82a351e9dfb9032b2c3d94beeac4c5cbd5674355ebfaa29a4b33b1ca",
+    "models/batch-10/exp03_personal_adaptation/exp01_norm_k/outputs/normk_round1_20261201T143254Z_ac8b3f23/outer_predictions_all_k.csv.gz": "b34933170fa9bb96b2f279ce10db357eb5d8dee451fdff6fee93237fb02e5041",
+    "models/batch-10/exp03_personal_adaptation/exp02_calib_n/outputs/calibn_round2_20261202T090223Z_dfe9baf9/outer_predictions_all_n.csv.gz": "0229ef994de9b2c0ccdc05a917dc89a0a0d8432cb39975440a17e29572781237",
+    "models/batch-10/exp03_personal_adaptation/exp03_finetune_n/outputs/finetunen_round3_20261202T091603Z_1e2b80af/outer_predictions_all_n.csv.gz": "eb1e4d36f58080e5b06eaf50f0d7f386ff4f18e36a140f2dbd5438bd76442b69",
+    "models/batch-10/exp03_personal_adaptation/exp04_combined/outputs/combined_round4_20261202T101143Z_271dad0f/outer_predictions_combined.csv.gz": "12e2856e7284ac7ba7c23f30e0816de03ed8747e1004d28346a5d5c868ff0a1f",
+    "models/batch-10/exp03_personal_adaptation/exp04_combined/outputs/combined_round4_20261202T101143Z_271dad0f/summary_all_schemes.csv": "ea526f1b2da3ea4527184f246a15e60b234329f9bd7d1cdd80465b2df3d260ca",
+    "models/batch-10/exp03_personal_adaptation/exp04_combined/outputs/combined_round4_20261202T101143Z_271dad0f/test_sets.csv": "36a05df152824ee3bd39b7959e7c47d5b5657b34992d388189cb5c032273da6d",
+    "models/batch-10/exp03_personal_adaptation/exp00_baseline_repro/outputs/nested_round3_20261201T141423Z_05fe301a/metrics.csv": "61e53d5046c47e78cfb725745f605d9f354572f2ec5b09a3e7680b888db3edca"
+  },
+  "policy": "youden",
+  "variants": {
+    "a": "center",
+    "b": "recal",
+    "c": "recal"
+  },
+  "exports": {
+    "episodes.csv": "96023c206de6d23ccf73cdf35d7c5367eb821dfbacf06424eb17d1fa60d1e36b",
+    "predictions.csv": "a8abbe5b788fd4965ed2ce35ccacd9d5e0381fe3cfd64a8836c3c49f36a73620",
+    "summary.csv": "ea526f1b2da3ea4527184f246a15e60b234329f9bd7d1cdd80465b2df3d260ca",
+    "windows_base.csv": "958a0052f45ef47c74484ff3c43e8d40f6d2ea547488772c708bf9c4ec05ac24"
+  }
+}
