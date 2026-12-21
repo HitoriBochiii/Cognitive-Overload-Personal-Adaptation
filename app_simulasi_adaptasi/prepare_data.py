@@ -11,6 +11,7 @@ import pandas as pd
 from scipy.special import expit
 
 APP = Path(__file__).resolve().parent
+# Di proyek Adaptive-IDE, aplikasi berada di dalam folder Tahap 2; di repositori ini langsung di folder utama.
 ROOT = APP.parents[2] if APP.parent.name == "batch-10" else APP.parent
 EXP = APP.parent / "exp03_personal_adaptation"
 DATA = APP / "app_data"

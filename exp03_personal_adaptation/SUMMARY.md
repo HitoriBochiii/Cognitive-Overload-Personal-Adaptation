@@ -1,10 +1,10 @@
-# SUMMARY · Batch 10 Exp03 — Adaptasi Pengguna Baru (J3, Alif)
+# SUMMARY · Tahap 2 — Adaptasi Pengguna Baru (Alif)
 
 > 2 Desember 2026 · nested LOPO 17 peserta V4 (126 episode, 23 overload) · desain `skripsi/Alif/DESAIN_SIMULASI.md` v1 · detail per ronde di [`ROUNDS.md`](ROUNDS.md)
 
 ## Pertanyaan
 
-Apakah model beban kognitif umum (B8 A-ens, sensor saja; B3, sensor + waktu) dapat disesuaikan untuk **pengguna baru** memakai data awal orang itu: *k* menit pertama tanpa label, atau *n* soal pertama berlabel?
+Apakah model beban kognitif umum (model dasar A-ens, sensor saja; B3, sensor + waktu) dapat disesuaikan untuk **pengguna baru** memakai data awal orang itu: *k* menit pertama tanpa label, atau *n* soal pertama berlabel?
 
 ## Hasil per skema (A-ens, episode uji yang sama dengan baseline)
 
@@ -31,10 +31,10 @@ Grafik semua titik: `figures/fig_forest_all_schemes.png`.
 
 ## Integritas
 
-- Baseline exp00 identik dengan B8 (selisih 0,0). Setiap ronde mengecek ulang identitas model dasar dan titik tanpa adaptasi.
+- Baseline exp00 identik dengan model dasar Tahap 1 (selisih 0,0). Setiap ronde mengecek ulang identitas model dasar dan titik tanpa adaptasi.
 - Rincian yang belum ada di desain (kriteria τ/γ, aturan ambang, grid kombinasi) ditetapkan di `ROUNDS.md` **sebelum** setiap run. Tidak ada pemilihan titik terbaik dari hasil outer.
 - Diagnostik antar/dalam-peserta (ronde 1) dirancang setelah hasil dan ditandai pasca-hasil.
-- Kode B8 tidak diubah. Notebook exp01–03 sempat dirakit ulang (kode identik, sel output hilang); hasil resmi di `outputs/` tidak tersentuh (lihat ROUNDS ronde 4).
+- Logika kode model dasar tidak diubah. Notebook exp01–03 sempat dirakit ulang (kode identik, sel output hilang); hasil resmi di `outputs/` tidak tersentuh (lihat ROUNDS ronde 4).
 
 ## Keterbatasan
 

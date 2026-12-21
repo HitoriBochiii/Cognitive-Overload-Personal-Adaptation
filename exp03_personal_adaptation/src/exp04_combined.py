@@ -1,4 +1,4 @@
-"""Batch 10 · Exp03 (J3) · Exp04 · Skema (d) kombinasi + analisis per peserta lintas skema + urutan soal.
+"""Tahap 2 · Exp04 · Skema (d) kombinasi + analisis per peserta lintas skema + urutan soal.
 
 Desain: skripsi/Alif/DESAIN_SIMULASI.md v1 §4(d), §8 butir 5. Rincian berikut ditetapkan SEBELUM run (ronde 4):
 - Kombinasi (a)+(b) dan (a)+(c) pada grid penuh k ∈ {1, 2, 3, 5} menit × n ∈ {1, 2, 3} soal. (a) = varian utama
@@ -14,8 +14,8 @@ Desain: skripsi/Alif/DESAIN_SIMULASI.md v1 §4(d), §8 butir 5. Rincian berikut 
 Notebook ini juga menginline src/exp02_calib_n.py dan src/exp03_finetune_n.py (fungsi dipakai ulang tanpa perubahan).
 """
 
-if "j3_common_loaded" not in globals():
-    from j3_common import *  # noqa: F401,F403
+if "adaptasi_common_loaded" not in globals():
+    from adaptasi_common import *  # noqa: F401,F403
     from exp02_calib_n import adapt_fold, fold_inputs, _logit  # noqa: F401
     from exp03_finetune_n import ft_fitset, ensemble_scores, balanced_logloss, order_rank, frame  # noqa: F401
 
@@ -24,6 +24,7 @@ K_GRID = (1, 2, 3, 5)
 N_GRID = (1, 2, 3)                 # dipakai juga oleh ft_fitset (exp03)
 GAMMA_GRID = (1.0, 10.0, 100.0)
 TRACKS = ("A_ens", "B3")
+# Hasil resmi skema tunggal (a), (b), (c) sebagai pembanding kombinasi.
 EXP01_RUN = "exp01_norm_k/outputs/normk_round1_20261201T143254Z_ac8b3f23"
 EXP02_RUN = "exp02_calib_n/outputs/calibn_round2_20261202T090223Z_dfe9baf9"
 EXP03_RUN = "exp03_finetune_n/outputs/finetunen_round3_20261202T091603Z_1e2b80af"
@@ -128,7 +129,7 @@ def plot_forest(paired, out_path):
     ax.set_yticks(y)
     ax.set_yticklabels([f"{r.scheme} {r.point}" for _, r in g.iterrows()], fontsize=7)
     ax.set_xlabel("ΔAUC A-ens vs baseline pada episode uji yang sama (CI 95% bootstrap per peserta)")
-    ax.set_title("J3 · Semua skema adaptasi vs model umum (A-ens)")
+    ax.set_title("Semua skema adaptasi vs model dasar (A-ens)")
     ax.grid(axis="x", alpha=0.3)
     fig.tight_layout()
     fig.savefig(out_path, dpi=150, facecolor="white")
@@ -142,7 +143,7 @@ def run(dataset_root, output_root, exp00_dir, reference_dir, n_jobs=-1, n_boot=2
     refs, n_hist = history_reference(dataset_root, df, meta)
     aux = load_v2_aux_pool(dataset_root)
     extra = sorted(set(aux.participant_id) - set(meta.participant_id))
-    configs = all_configs(B8_POOL)
+    configs = all_configs(POOL_MODEL_DASAR)
     bank, first_start = load_v2_bank(dataset_root)
     codes = participant_codes(meta)
     rank = order_rank(meta)
@@ -169,6 +170,7 @@ def run(dataset_root, output_root, exp00_dir, reference_dir, n_jobs=-1, n_boot=2
     combos, choices, checks = {}, [], {}
     for k in K_GRID:
         t0 = datetime.now()
+        # Langkah 1: normalisasi personal k menit (skema a), lalu latih ulang model dasar.
         med, iqr, info = personal_k_stats(bank, first_start, k, people_all)
         df2, refs2, aux2 = apply_personal(df, refs, aux, meta, med, iqr, scale=False)
         res = nested_lopo(df2, meta, refs2, aux2, extra, configs, track="A", n_jobs=n_jobs)
@@ -191,6 +193,7 @@ def run(dataset_root, output_root, exp00_dir, reference_dir, n_jobs=-1, n_boot=2
                 jobs.append(dict(common, fit_people=[r for r in rest if r != q], held_people=[q]))
                 index.append((p, q))
         ft = dict(zip(index, Parallel(n_jobs=n_jobs)(delayed(ft_fitset)(**j) for j in jobs)))
+        # Langkah 2: di atas hasil (a), terapkan kalibrasi (b) atau fine-tune (c) dengan n soal awal.
         for n in N_GRID:
             ab, ab_info = calib_predictions(folds, meta, rank, n)
             ac, ac_info = finetune_predictions(res, ctx_res, ft, meta, rank, people, n)
@@ -214,7 +217,7 @@ def run(dataset_root, output_root, exp00_dir, reference_dir, n_jobs=-1, n_boot=2
             mask &= (rank >= int(kv["n"])).to_numpy()
         return meta.index[mask]
 
-    # Ringkasan bootstrap (fungsi B8/J3 tanpa perubahan) dijalankan paralel: angka identik dengan versi serial.
+    # Ringkasan bootstrap (fungsi model dasar & adaptasi tanpa perubahan) dijalankan paralel: angka identik dengan versi serial.
     def sub(pred, ids):
         return pred[pred.episode_id.isin(ids)].reset_index(drop=True)
 
@@ -267,9 +270,9 @@ def run(dataset_root, output_root, exp00_dir, reference_dir, n_jobs=-1, n_boot=2
 
     meta.reset_index()[["episode_id", "participant_id", "difficulty_rating", "y", "label_policy"]].assign(
         order_rank=rank.values, start_minutes=start_min.values).to_csv(out / "labels_used.csv", index=False)
-    save_json(out / "manifest.json", {"experiment": "batch-10/exp03/exp04_combined", "round": ROUND,
+    save_json(out / "manifest.json", {"experiment": "tahap2/exp04_combined", "round": ROUND,
                                       "design": "skripsi/Alif/DESAIN_SIMULASI.md v1 §4(d), §8.5", "inputs": hashes,
-                                      "label_policy": V4_LABEL_POLICY, "pool": B8_POOL, "k_grid": K_GRID,
+                                      "label_policy": V4_LABEL_POLICY, "pool": POOL_MODEL_DASAR, "k_grid": K_GRID,
                                       "n_grid": N_GRID, "gamma_grid": GAMMA_GRID, "tau_grid": TAU_GRID,
                                       "component_runs": [EXP01_RUN, EXP02_RUN, EXP03_RUN],
                                       "exp00_run": str(exp00_dir), "aux_extra_people": extra, "checks": checks,

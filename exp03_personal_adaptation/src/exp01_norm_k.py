@@ -1,18 +1,18 @@
-"""Batch 10 · Exp03 (J3) · Exp01 · Skema (a): normalisasi personal k menit (tanpa label).
+"""Tahap 2 · Exp01 · Skema (a): normalisasi personal k menit (tanpa label).
 
 Desain: skripsi/Alif/DESAIN_SIMULASI.md v1 §3–§4(a). Ditetapkan sebelum run:
 - k ∈ {0, 1, 2, 3, 5} menit sejak awal sesi pertama peserta.
-- Varian utama `center`: median personal k menit menggantikan pusat global (skala tetap global B8).
+- Varian utama `center`: median personal k menit menggantikan pusat global (skala tetap global model dasar).
 - Varian diagnostik `center_scale`: median dan IQR personal.
 - Data uji tiap k = episode yang dimulai ≥ k menit; baseline (exp00) dinilai pada episode yang sama.
 - Skema (a) tidak punya hiperparameter, jadi tidak ada seleksi tambahan di inner-LOPO.
 """
 
-if "j3_common_loaded" not in globals():
-    from j3_common import *  # noqa: F401,F403
+if "adaptasi_common_loaded" not in globals():
+    from adaptasi_common import *  # noqa: F401,F403
 
 ROUND = "round1"
-K_GRID = (0, 1, 2, 3, 5)
+K_GRID = (0, 1, 2, 3, 5)  # menit data awal tanpa label; k = 0 berarti tanpa adaptasi
 VARIANTS = ("center", "center_scale")
 PRIMARY_VARIANT = "center"
 
@@ -24,7 +24,7 @@ def plot_k_curves(summary, out_path, title):
     fig, axes = plt.subplots(1, 3, figsize=(16, 4.8))
     styles = {"A-ens baseline": ("#7f7f7f", "--", "o"), "A-ens (a) center": ("#1f77b4", "-", "o"),
               "A-ens (a) center_scale": ("#9ecae1", ":", "s"), "B3 baseline": ("#ff7f0e", "--", "^"),
-              "B3 (a) center": ("#d62728", "-", "^"), "Global B7 (tanpa riwayat)": ("#2ca02c", "-.", "x")}
+              "B3 (a) center": ("#d62728", "-", "^"), "Referensi global (tanpa riwayat)": ("#2ca02c", "-.", "x")}
     for name, (c, ls, mk) in styles.items():
         g = summary[summary.model.eq(name)].sort_values("k")
         if g.empty:
@@ -45,11 +45,12 @@ def plot_k_curves(summary, out_path, title):
 
 
 def run(dataset_root, output_root, exp00_dir, reference_dir, n_jobs=-1, n_boot=2000):
+    # Muat data V4 (berlabel), median riwayat, dan data V2 untuk statistik k menit.
     df, meta, hashes = load_v4(dataset_root)
     refs, n_hist = history_reference(dataset_root, df, meta)
     aux = load_v2_aux_pool(dataset_root)
     extra = sorted(set(aux.participant_id) - set(meta.participant_id))
-    configs = all_configs(B8_POOL)
+    configs = all_configs(POOL_MODEL_DASAR)
     bank, first_start = load_v2_bank(dataset_root)
     codes = participant_codes(meta)
     people_all = sorted(set(meta.participant_id) | set(aux.participant_id))
@@ -57,11 +58,13 @@ def run(dataset_root, output_root, exp00_dir, reference_dir, n_jobs=-1, n_boot=2
     out = new_run_dir(output_root, f"normk_{ROUND}")
     print(f"{len(configs)} konfigurasi · {meta.participant_id.nunique()} peserta · {len(meta)} episode · output {out.name}")
 
+    # Prediksi model dasar (exp00) sebagai pembanding.
     base_A = youden(pd.read_csv(Path(exp00_dir) / "trackA_ens_outer_predictions.csv"))
     base_B3 = youden(pd.read_csv(Path(exp00_dir) / "trackB3_outer_predictions.csv"))
-    ref_B7 = pd.read_csv(Path(reference_dir) / "reference_predictions.csv").assign(policy="fixed_050")
+    ref_global = pd.read_csv(Path(reference_dir) / "reference_predictions.csv").assign(policy="fixed_050")
     ctx_res = context_nested(df, meta, n_jobs=n_jobs)
 
+    # Untuk setiap k: geser fitur dengan median personal, lalu latih ulang model dasar (nested LOPO).
     preds, stats_rows, checks = [], [], {}
     for variant in VARIANTS:
         for k in K_GRID:
@@ -92,6 +95,7 @@ def run(dataset_root, output_root, exp00_dir, reference_dir, n_jobs=-1, n_boot=2
     preds.to_csv(out / "outer_predictions_all_k.csv.gz", index=False)
     pd.concat(stats_rows, ignore_index=True).to_csv(out / "adaptation_window_counts.csv", index=False)
 
+    # Evaluasi: episode uji = episode yang dimulai setelah k menit (sama untuk adaptasi dan model dasar).
     summary, paired, per_p, test_sets = [], [], [], []
     for k in K_GRID:
         ids = meta.index[(start_min >= k) if k > 0 else np.ones(len(meta), bool)]
@@ -99,7 +103,7 @@ def run(dataset_root, output_root, exp00_dir, reference_dir, n_jobs=-1, n_boot=2
                               participants=int(meta.loc[ids, "participant_id"].nunique())))
         summary.append(summarize_subset(base_A, ids, "A-ens baseline", n_boot, k=k))
         summary.append(summarize_subset(base_B3, ids, "B3 baseline", n_boot, k=k))
-        summary.append(summarize_subset(ref_B7, ids, "Global B7 (tanpa riwayat)", n_boot, k=k))
+        summary.append(summarize_subset(ref_global, ids, "Referensi global (tanpa riwayat)", n_boot, k=k))
         if k == 0:
             continue
         for variant in VARIANTS:
@@ -119,13 +123,13 @@ def run(dataset_root, output_root, exp00_dir, reference_dir, n_jobs=-1, n_boot=2
     per_p.to_csv(out / "per_participant_by_k.csv", index=False)
     pd.DataFrame(test_sets).to_csv(out / "test_sets_by_k.csv", index=False)
     plot_k_curves(summary, out / "fig_normk_curves.png",
-                  "J3 · Skema (a) normalisasi personal k menit · nested LOPO 17 peserta (episode uji = mulai ≥ k menit)")
+                  "Skema (a) normalisasi personal k menit · nested LOPO 17 peserta (episode uji = mulai ≥ k menit)")
 
     meta.reset_index()[["episode_id", "participant_id", "difficulty_rating", "y", "label_policy"]].assign(
         start_minutes=start_min.values).to_csv(out / "labels_used.csv", index=False)
-    save_json(out / "manifest.json", {"experiment": "batch-10/exp03/exp01_norm_k", "round": ROUND,
+    save_json(out / "manifest.json", {"experiment": "tahap2/exp01_norm_k", "round": ROUND,
                                       "design": "skripsi/Alif/DESAIN_SIMULASI.md v1 §4(a)", "inputs": hashes,
-                                      "label_policy": V4_LABEL_POLICY, "pool": B8_POOL, "k_grid": K_GRID,
+                                      "label_policy": V4_LABEL_POLICY, "pool": POOL_MODEL_DASAR, "k_grid": K_GRID,
                                       "variants": VARIANTS, "primary_variant": PRIMARY_VARIANT,
                                       "min_adapt_windows": MIN_ADAPT_WINDOWS, "exp00_run": str(exp00_dir),
                                       "reference_run": str(reference_dir), "aux_extra_people": extra,

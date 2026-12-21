@@ -1,13 +1,13 @@
-# Batch 10 · Exp03 (J3) · Catatan Ronde
+# Tahap 2 · Adaptasi Pengguna Baru · Catatan Ronde
 
 Desain dikunci di `skripsi/Alif/DESAIN_SIMULASI.md` v1 (1 Des 2026) sebelum hasil metode baru dilihat.
 
-## Ronde 0 · Reproduksi baseline B8 (exp00) — 1 Des 2026
+## Ronde 0 · Reproduksi model dasar (exp00) — 1 Des 2026
 
-- Notebook: `exp00_baseline_repro/EyeHeartCognitiveLoad.ipynb` (salinan B8 exp02 ronde 3; hanya lokasi output & rujukan run exp01 resmi yang diubah).
+- Notebook: `exp00_baseline_repro/EyeHeartCognitiveLoad.ipynb` (salinan notebook model dasar Tahap 1 ronde 3; hanya lokasi output & rujukan run exp01 resmi yang diubah).
 - Run: `exp00_baseline_repro/outputs/nested_round3_20261201T141423Z_05fe301a` (745 s).
 - Environment: Python 3.14.10, numpy 2.5.5, pandas 3.1.1, scipy 1.18.1, scikit-learn 1.7.2.
-- Dibandingkan dengan run resmi B8 `nested_round3_20261127T031955Z_8703732e`: **prediksi outer A-ens, A, dan B3 identik** (selisih probabilitas maksimum 0,0; prediksi kelas sama 100%).
+- Dibandingkan dengan run resmi model dasar Tahap 1 `nested_round3_20261127T031955Z_8703732e`: **prediksi outer A-ens, A, dan B3 identik** (selisih probabilitas maksimum 0,0; prediksi kelas sama 100%).
 
 | Model | AUC | Balanced acc. | Akurasi | AUC dalam-peserta (10 peserta) |
 |---|---:|---:|---:|---:|
@@ -15,7 +15,7 @@ Desain dikunci di `skripsi/Alif/DESAIN_SIMULASI.md` v1 (1 Des 2026) sebelum hasi
 | B3 (sensor + waktu) | 0,8902 | 0,8402 | 84,9% | 0,8845 |
 | Konteks saja | 0,8185 | 0,8111 | 80,2% | 0,9087 |
 
-**Verdict:** gerbang G2 lolos. Prediksi outer run ini menjadi baseline resmi J3.
+**Verdict:** gerbang G2 lolos. Prediksi outer run ini menjadi baseline resmi Tahap 2.
 Catatan: traceback `KeyError` dari `joblib ... resource_tracker` di log hanya peringatan pembersihan folder sementara di Windows, tidak memengaruhi hasil.
 
 ## Ronde 1 · Skema (a) normalisasi personal k menit (exp01) — 1 Des 2026
@@ -80,7 +80,7 @@ Dirancang **setelah** melihat hasil di atas. Skor setiap episode dipecah menjadi
 - Standardisasi ensemble, Platt, dan stacker B3 tetap dari skor inner-OOF tanpa adaptasi. Ambang utama `recal` (dari probabilitas inner teradaptasi), varian `fixed_thr`.
 - Ukuran kunci RM3: AUC dalam-peserta (satu-satunya skema yang bisa mengubahnya selain (a)).
 - Run: `exp03_finetune_n/outputs/finetunen_round3_20261202T091603Z_1e2b80af` · gambar `fig_finetunen_curves.png` · ±6,5 menit. (Run pertama 09:15Z gagal sebelum menghasilkan apa pun karena `expit` tidak terbaca di worker joblib; diperbaiki dengan impor lokal, tanpa mengubah desain. Folder kosongnya dihapus.)
-- Cek otomatis: salinan alur LogReg identik dengan B8 (selisih 0,0); rekonstruksi n = 0 identik dengan exp00 (A-ens & B3).
+- Cek otomatis: salinan alur LogReg identik dengan model dasar (selisih 0,0); rekonstruksi n = 0 identik dengan exp00 (A-ens & B3).
 
 | n | A-ens baseline AUC / BalAcc / dalam-peserta | A-ens (c) recal | B3 baseline | B3 (c) recal |
 |---|---|---|---|---|
@@ -101,7 +101,7 @@ Dirancang **setelah** melihat hasil di atas. Skor setiap episode dipecah menjadi
 - Episode uji = mulai ≥ k menit DAN urutan ≥ n. Pembanding pada episode yang sama: baseline exp00, (a) saja (exp01), (b) saja (exp02), (c) saja (exp03). Cek: (a) dihitung ulang harus identik dengan exp01.
 - Analisis per peserta dan urutan soal bersifat deskriptif (bukan metode baru). Analisis urutan soal hanya memakai label/urutan, dirancang sebelum melihat hasil kombinasi tetapi setelah melihat hasil (a)–(c).
 - Catatan perakitan: saat menyiapkan ronde ini, `tools/build_notebooks.py` sempat dijalankan tanpa argumen sehingga notebook exp01–exp03 dirakit ulang (kode identik) dan sel output eksekusinya hilang. Hasil resmi (CSV, manifest, gambar, run.log) di `outputs/` tidak tersentuh. Perakit kini menolak menimpa notebook yang sudah dieksekusi kecuali `--force`.
-- Percobaan run pertama (09:40Z) dihentikan oleh batas waktu 30 menit di tahap ringkasan bootstrap (serial, ±1 juta iterasi); pemodelan sudah selesai tanpa error. Folder parsialnya dihapus. Tahap ringkasan kini paralel (joblib, fungsi B8 sama → angka identik); desain tidak berubah.
+- Percobaan run pertama (09:40Z) dihentikan oleh batas waktu 30 menit di tahap ringkasan bootstrap (serial, ±1 juta iterasi); pemodelan sudah selesai tanpa error. Folder parsialnya dihapus. Tahap ringkasan kini paralel (joblib, fungsi model dasar sama → angka identik); desain tidak berubah.
 - Run: `exp04_combined/outputs/combined_round4_20261202T101143Z_271dad0f` · gambar `fig_forest_all_schemes.png` (salinan di `figures/`) · ±11 menit (pemodelan 4 × ±41 s, bootstrap paralel 453 s).
 - Cek otomatis: (a) dihitung ulang identik dengan exp01 untuk semua k, A-ens & B3 (selisih 0,0).
 
@@ -123,4 +123,4 @@ Dirancang **setelah** melihat hasil di atas. Skor setiap episode dipecah menjadi
 - 5 peserta tidak pernah overload. Posisi overload pertama (12 peserta) median soal ke-6 (rentang 1–13).
 - Tingkat overload per posisi: 0,12 (soal 1–2) → 0,15–0,20 (soal 3–5) → 0,30–0,50 (soal 8–9).
 
-**Verdict:** kombinasi (d) **tidak** memperbaiki model umum; pada k ≥ 3 justru menurunkan AUC secara signifikan. Ini menutup rangkaian ronde 1–4: tidak ada skema adaptasi pengguna baru yang mengalahkan model umum B8 pada data V4. Penyebab yang didukung data: (1) AUC model umum sebagian besar berasal dari perbedaan antarpeserta, yang dihapus normalisasi personal; (2) data adaptasi awal hampir selalu soal easy/non-overload, sehingga kalibrasi dan fine-tune berlabel tidak punya contoh overload milik orang itu.
+**Verdict:** kombinasi (d) **tidak** memperbaiki model umum; pada k ≥ 3 justru menurunkan AUC secara signifikan. Ini menutup rangkaian ronde 1–4: tidak ada skema adaptasi pengguna baru yang mengalahkan model dasar pada data V4. Penyebab yang didukung data: (1) AUC model umum sebagian besar berasal dari perbedaan antarpeserta, yang dihapus normalisasi personal; (2) data adaptasi awal hampir selalu soal easy/non-overload, sehingga kalibrasi dan fine-tune berlabel tidak punya contoh overload milik orang itu.

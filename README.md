@@ -1,6 +1,6 @@
 # Adaptasi Pengguna Baru pada Klasifikasi Cognitive Overload Programmer
 
-Penelitian ini menguji apakah data awal pengguna baru dapat meningkatkan kinerja model dalam mengenali *cognitive overload* saat pemrograman. [Eksperimen Batch 10](exp03_personal_adaptation/) membandingkan lima skema adaptasi dengan model dasar A-ens dan B3 dari Batch 08. [Ringkasan hasil](exp03_personal_adaptation/SUMMARY.md) dan [Evaluasi Batch 10](exp03_personal_adaptation/Evaluasi%20Batch%2010/) memuat perbandingan, grafik, serta berkas CSV pada episode uji yang sama.
+Penelitian ini menguji apakah data awal pengguna baru dapat meningkatkan kinerja model dalam mengenali *cognitive overload* saat pemrograman. [Eksperimen Tahap 2](exp03_personal_adaptation/) membandingkan lima skema adaptasi dengan model dasar A-ens dan B3 dari Tahap 1. [Ringkasan hasil](exp03_personal_adaptation/SUMMARY.md) dan [Evaluasi Tahap 2](exp03_personal_adaptation/Evaluasi%20Tahap%202/) memuat perbandingan, grafik, serta berkas CSV pada episode uji yang sama.
 
 ## Menjalankan simulasi
 
@@ -18,4 +18,4 @@ Buka alamat lokal yang ditampilkan Streamlit. Pilih **Per peserta** untuk meliha
 
 ## Menjalankan ulang eksperimen
 
-Notebook dan skrip persiapan data menggunakan struktur asli `models/batch-10/` di proyek Adaptive-IDE. Dataset V2 dan V4, referensi Batch 08, serta keluaran mentah eksperimen tidak disertakan di repositori ini.
+Notebook dan skrip persiapan data menggunakan struktur folder asli proyek Adaptive-IDE. Dataset V2 dan V4, keluaran model dasar Tahap 1, serta keluaran mentah eksperimen tidak disertakan di repositori ini.

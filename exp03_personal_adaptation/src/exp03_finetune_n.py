@@ -1,9 +1,9 @@
-"""Batch 10 · Exp03 (J3) · Exp03 · Skema (c): fine-tune ringan warm-start dari n soal awal (berlabel).
+"""Tahap 2 · Exp03 · Skema (c): fine-tune ringan warm-start dari n soal awal (berlabel).
 
 Desain: skripsi/Alif/DESAIN_SIMULASI.md v1 §3–§4(c). Rincian berikut ditetapkan SEBELUM run (ronde 3):
 - n ∈ {1, 2, 3} (n = 0 = baseline): n episode V4 pertama peserta (urut start_ms) = data kalibrasi; uji = sisanya.
 - Hanya anggota ensemble bertarget biner (LogReg, 8 dari 16 konfigurasi) yang disesuaikan; anggota Ridge (rating)
-  tetap. Desain fitur (statistik global, blok hybrid, aux) persis B8 dari peserta fitting.
+  tetap. Desain fitur (statistik global, blok hybrid, aux) persis model dasar dari peserta fitting.
 - Fine-tune: θ = (w_umum + Δw, b_umum + Δb); minimalkan Σ_window a_i·logloss(y_i, σ(x_i·w + b)) + γ‖Δ‖²,
   a_i = 1 / jumlah window episode-nya (setiap episode kalibrasi berbobot total 1). L-BFGS dari Δ = 0.
 - γ ∈ {1, 10, 100} dipilih per outer fold, per n, per track dengan simulasi yang sama pada peserta inner
@@ -16,14 +16,14 @@ Desain: skripsi/Alif/DESAIN_SIMULASI.md v1 §3–§4(c). Rincian berikut ditetap
 - Diterapkan pada A-ens (utama) dan B3 (pelengkap). Ukuran kunci RM3: AUC dalam-peserta.
 """
 
-if "j3_common_loaded" not in globals():
-    from j3_common import *  # noqa: F401,F403
+if "adaptasi_common_loaded" not in globals():
+    from adaptasi_common import *  # noqa: F401,F403
 
 from scipy.optimize import minimize
 
 ROUND = "round3"
-N_GRID = (1, 2, 3)
-GAMMA_GRID = (1.0, 10.0, 100.0)
+N_GRID = (1, 2, 3)               # jumlah soal awal berlabel untuk fine-tune
+GAMMA_GRID = (1.0, 10.0, 100.0)  # γ besar = bobot baru tetap dekat model dasar
 VARIANTS = ("recal", "fixed_thr")
 PRIMARY_VARIANT = "recal"
 EPS = 1e-6
@@ -43,6 +43,7 @@ def finetune(X, y, a, w0, b0, gamma):
     """Δ MAP untuk logistik warm-start dengan penalti γ‖Δ‖² (termasuk intercept)."""
     from scipy.optimize import minimize
     from scipy.special import expit  # impor lokal: aman dijalankan di worker joblib
+    # t = perubahan bobot dan intercept (Δw, Δb); mulai dari 0 = model dasar.
     def f(t):
         z = X @ (w0 + t[:-1]) + b0 + t[-1]
         loss = float((a * (np.logaddexp(0.0, z) - y * z)).sum() + gamma * (t @ t))
@@ -53,7 +54,7 @@ def finetune(X, y, a, w0, b0, gamma):
 
 
 def ft_fitset(df, refs, aux_pool, aux_extra_people, fit_people, held_people, configs, rank, clip_max=5.0):
-    """Salinan alur score_fitset B8 untuk konfigurasi bin, plus fine-tune pada n soal awal peserta held.
+    """Salinan alur score_fitset model dasar untuk konfigurasi bin, plus fine-tune pada n soal awal peserta held.
 
     Mengembalikan skor episode tanpa adaptasi (untuk cek identik) dan skor episode uji teradaptasi per (n, γ, key).
     """
@@ -82,6 +83,7 @@ def ft_fitset(df, refs, aux_pool, aux_extra_people, fit_people, held_people, con
                 aux_block = aux_cache[cfg["features"]]
             designs[dkey] = _design(fit_df, held_df, cfg["features"], cfg["norm"], refs, aux_block, "A")
         X_fit, X_held = designs[dkey]
+        # Latih model dasar (LogReg) tanpa peserta held, lalu fine-tune bobotnya pada n soal awal peserta held.
         model = LogisticRegression(C=cfg["C"], max_iter=5000, random_state=SEED).fit(X_fit, y_fit, sample_weight=w_fit)
         key = config_key(cfg)
         base[key] = aggregate(model.predict_proba(X_held)[:, 1], held_df.episode_id, cfg["agg"])
@@ -145,7 +147,7 @@ def run(dataset_root, output_root, exp00_dir, reference_dir, n_jobs=-1, n_boot=2
     refs, n_hist = history_reference(dataset_root, df, meta)
     aux = load_v2_aux_pool(dataset_root)
     extra = sorted(set(aux.participant_id) - set(meta.participant_id))
-    configs = all_configs(B8_POOL)
+    configs = all_configs(POOL_MODEL_DASAR)
     codes = participant_codes(meta)
     rank = order_rank(meta)
     people = sorted(meta.participant_id.unique())
@@ -161,6 +163,7 @@ def run(dataset_root, output_root, exp00_dir, reference_dir, n_jobs=-1, n_boot=2
     ensemble_nested(res, meta, label="A_ens")
     print(f"nested LOPO baseline: {(datetime.now() - t0).total_seconds():.0f} s")
 
+    # Jalankan fine-tune untuk setiap pasangan (fold outer, peserta held) secara paralel.
     common = dict(df=df, refs=refs, aux_pool=aux, aux_extra_people=tuple(extra), configs=configs, rank=rank)
     jobs, index = [], []
     for p in people:
@@ -174,7 +177,7 @@ def run(dataset_root, output_root, exp00_dir, reference_dir, n_jobs=-1, n_boot=2
     ft = dict(zip(index, Parallel(n_jobs=n_jobs)(delayed(ft_fitset)(**j) for j in jobs)))
     print(f"fine-tune fitsets: {(datetime.now() - t0).total_seconds():.0f} s")
 
-    # Cek: skor LogReg tanpa adaptasi dari salinan alur = skor B8 (outer & inner).
+    # Cek: skor LogReg tanpa adaptasi dari salinan alur = skor model dasar (outer & inner).
     diffs = []
     for p, info in res["selected_inner"].items():
         for (pp, q), r in ft.items():
@@ -184,10 +187,11 @@ def run(dataset_root, output_root, exp00_dir, reference_dir, n_jobs=-1, n_boot=2
             for k, s in r["base"].items():
                 diffs.append(float((s - src[k].reindex(s.index)).abs().max()))
     checks = dict(base_logreg_max_abs_diff=float(np.nanmax(diffs)))
-    print("Cek salinan alur LogReg vs B8:", checks)
+    print("Cek salinan alur LogReg vs model dasar:", checks)
     if checks["base_logreg_max_abs_diff"] > 1e-9:
-        raise RuntimeError("Salinan alur fine-tune tidak identik dengan B8.")
+        raise RuntimeError("Salinan alur fine-tune tidak identik dengan model dasar.")
 
+    # Per fold: pilih γ di peserta inner, lalu terapkan ke peserta uji (outer).
     preds, choices = [], []
     for p, info in res["selected_inner"].items():
         keys, y_in = info["keys"], info["inner_y"].astype(int)
@@ -279,13 +283,13 @@ def run(dataset_root, output_root, exp00_dir, reference_dir, n_jobs=-1, n_boot=2
     per_p.to_csv(out / "per_participant_by_n.csv", index=False)
     pd.DataFrame(test_sets).to_csv(out / "test_sets_by_n.csv", index=False)
     plot_curves(summary, out / "fig_finetunen_curves.png",
-                "J3 · Skema (c) fine-tune warm-start n soal · nested LOPO 17 peserta (episode uji = soal ke-(n+1) dst.)")
+                "Skema (c) fine-tune warm-start n soal · nested LOPO 17 peserta (episode uji = soal ke-(n+1) dst.)")
 
     meta.reset_index()[["episode_id", "participant_id", "difficulty_rating", "y", "label_policy"]].assign(
         order_rank=rank.values).to_csv(out / "labels_used.csv", index=False)
-    save_json(out / "manifest.json", {"experiment": "batch-10/exp03/exp03_finetune_n", "round": ROUND,
+    save_json(out / "manifest.json", {"experiment": "tahap2/exp03_finetune_n", "round": ROUND,
                                       "design": "skripsi/Alif/DESAIN_SIMULASI.md v1 §4(c)", "inputs": hashes,
-                                      "label_policy": V4_LABEL_POLICY, "pool": B8_POOL, "n_grid": N_GRID,
+                                      "label_policy": V4_LABEL_POLICY, "pool": POOL_MODEL_DASAR, "n_grid": N_GRID,
                                       "gamma_grid": GAMMA_GRID, "variants": VARIANTS,
                                       "primary_variant": PRIMARY_VARIANT,
                                       "gamma_criterion": "balanced log-loss on inner test episodes, tie -> larger gamma",

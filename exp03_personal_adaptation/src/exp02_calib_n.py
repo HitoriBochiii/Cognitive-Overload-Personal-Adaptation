@@ -1,4 +1,4 @@
-"""Batch 10 · Exp03 (J3) · Exp02 · Skema (b): kalibrasi intercept personal dari n soal awal (berlabel).
+"""Tahap 2 · Exp02 · Skema (b): kalibrasi intercept personal dari n soal awal (berlabel).
 
 Desain: skripsi/Alif/DESAIN_SIMULASI.md v1 §3–§4(b). Rincian berikut ditetapkan SEBELUM run (ronde 2):
 - n ∈ {0, 1, 2, 3}: n episode V4 pertama peserta (urut start_ms) = data kalibrasi berlabel; data uji = episode
@@ -14,17 +14,17 @@ Desain: skripsi/Alif/DESAIN_SIMULASI.md v1 §3–§4(b). Rincian berikut ditetap
   prediksi biner dan tidak mengubah probabilitas, sehingga AUC-nya = baseline. Tidak dihitung terpisah.
 - Pergeseran intercept per orang monoton di dalam orang → AUC dalam-peserta TIDAK berubah (cek otomatis).
 - Diterapkan pada A-ens (utama) dan B3 (pelengkap; probabilitas inner B3 = stacker fold pada skor inner).
-- Model dasar dijalankan ulang (nested LOPO B8 tanpa perubahan); prediksi outer wajib identik dengan exp00.
+- Model dasar dijalankan ulang (nested LOPO Tahap 1 tanpa perubahan); prediksi outer wajib identik dengan exp00.
 """
 
-if "j3_common_loaded" not in globals():
-    from j3_common import *  # noqa: F401,F403
+if "adaptasi_common_loaded" not in globals():
+    from adaptasi_common import *  # noqa: F401,F403
 
 from scipy.optimize import minimize_scalar
 
 ROUND = "round2"
-N_GRID = (0, 1, 2, 3)
-TAU_GRID = (0.25, 0.5, 1.0, 2.0)
+N_GRID = (0, 1, 2, 3)              # jumlah soal awal berlabel; n = 0 berarti tanpa adaptasi
+TAU_GRID = (0.25, 0.5, 1.0, 2.0)   # τ kecil = geseran δ ditahan lebih kuat
 VARIANTS = ("recal", "fixed_thr")
 PRIMARY_VARIANT = "recal"
 EPS = 1e-6
@@ -49,6 +49,7 @@ def fit_delta(z, y, tau):
 
 
 def balanced_logloss(y, p):
+    """Log-loss dengan bobot kelas seimbang (kriteria pemilihan τ)."""
     y, p = np.asarray(y, int), np.clip(np.asarray(p, float), EPS, 1 - EPS)
     ll = -(y * np.log(p) + (1 - y) * np.log(1 - p))
     parts = [ll[y == c].mean() for c in (0, 1) if (y == c).any()]
@@ -77,6 +78,7 @@ def adapt_fold(z_in, y_in, pid_in, rank_in, z_out, y_out, pid_out, rank_out, n):
     if n == 0:
         return dict(tau=np.nan, delta=0.0, z_out=z_out, test_out=np.ones(len(z_out), bool), inner_loss={},
                     thr_y=y_in, thr_p=expit(z_in))
+    # 1) Coba setiap τ pada peserta inner, pilih yang log-loss-nya terkecil.
     losses, cache = {}, {}
     for tau in TAU_GRID:
         zs, test, _ = simulate(z_in, y_in, pid_in, rank_in, n, tau)
@@ -84,13 +86,14 @@ def adapt_fold(z_in, y_in, pid_in, rank_in, z_out, y_out, pid_out, rank_out, n):
         cache[tau] = (zs, test)
     tau = min(TAU_GRID, key=lambda t: (losses[t], t))
     zs, test = cache[tau]
+    # 2) Pakai τ terpilih untuk mengkalibrasi peserta uji (outer).
     zo, test_out, d = simulate(z_out, y_out, pid_out, rank_out, n, tau)
     return dict(tau=tau, delta=float(next(iter(d.values()))), z_out=zo.to_numpy(), test_out=test_out.to_numpy(),
                 inner_loss=losses, thr_y=y_in[test], thr_p=expit(zs[test]))
 
 
 def b3_fold_probs(info_e, c_info):
-    """Ulang stack_nested B8 untuk satu fold, sekaligus mengembalikan probabilitas inner (in-sample stacker)."""
+    """Ulang stack_nested model dasar untuk satu fold, sekaligus mengembalikan probabilitas inner (in-sample stacker)."""
     idx = info_e["inner"].index.intersection(c_info["inner"].index)
     y_in = info_e["inner_y"].reindex(idx).astype(int)
     X_in = np.column_stack([info_e["inner"].reindex(idx), c_info["inner"].reindex(idx)])
@@ -155,13 +158,14 @@ def run(dataset_root, output_root, exp00_dir, reference_dir, n_jobs=-1, n_boot=2
     refs, n_hist = history_reference(dataset_root, df, meta)
     aux = load_v2_aux_pool(dataset_root)
     extra = sorted(set(aux.participant_id) - set(meta.participant_id))
-    configs = all_configs(B8_POOL)
+    configs = all_configs(POOL_MODEL_DASAR)
     codes = participant_codes(meta)
     rank = order_rank(meta)
     pid_all = meta.participant_id
     out = new_run_dir(output_root, f"calibn_{ROUND}")
     print(f"{len(configs)} konfigurasi · {meta.participant_id.nunique()} peserta · {len(meta)} episode · output {out.name}")
 
+    # Latih ulang model dasar, lalu pastikan hasilnya identik dengan exp00.
     base = {"A_ens": youden(pd.read_csv(Path(exp00_dir) / "trackA_ens_outer_predictions.csv")),
             "B3": youden(pd.read_csv(Path(exp00_dir) / "trackB3_outer_predictions.csv"))}
     base_thr = {t: b.set_index("fold").threshold.groupby(level=0).first() for t, b in base.items()}
@@ -180,6 +184,7 @@ def run(dataset_root, output_root, exp00_dir, reference_dir, n_jobs=-1, n_boot=2
     if max(checks.values()) > 1e-9:
         raise RuntimeError("Model dasar tidak identik dengan baseline exp00.")
 
+    # Untuk setiap n dan setiap fold: geser intercept peserta uji dengan δ dari n soal awalnya.
     preds, deltas, taus = [], [], []
     for n in N_GRID:
         for t in ("A_ens", "B3"):
@@ -221,6 +226,7 @@ def run(dataset_root, output_root, exp00_dir, reference_dir, n_jobs=-1, n_boot=2
     if any(checks[f"n0_pred_mismatch_{t}"] for t in ("A_ens", "B3")):
         raise RuntimeError(f"n = 0 tidak identik dengan baseline: {checks}")
 
+    # Evaluasi: episode uji = soal ke-(n+1) dst., sama untuk adaptasi dan model dasar.
     summary, paired, per_p, test_sets = [], [], [], []
     for n in N_GRID:
         ids = meta.index[rank >= n]
@@ -262,13 +268,13 @@ def run(dataset_root, output_root, exp00_dir, reference_dir, n_jobs=-1, n_boot=2
     per_p.to_csv(out / "per_participant_by_n.csv", index=False)
     pd.DataFrame(test_sets).to_csv(out / "test_sets_by_n.csv", index=False)
     plot_n_curves(summary, out / "fig_calibn_curves.png",
-                  "J3 · Skema (b) kalibrasi intercept n soal · nested LOPO 17 peserta (episode uji = soal ke-(n+1) dst.)")
+                  "Skema (b) kalibrasi intercept n soal · nested LOPO 17 peserta (episode uji = soal ke-(n+1) dst.)")
 
     meta.reset_index()[["episode_id", "participant_id", "difficulty_rating", "y", "label_policy"]].assign(
         order_rank=rank.values).to_csv(out / "labels_used.csv", index=False)
-    save_json(out / "manifest.json", {"experiment": "batch-10/exp03/exp02_calib_n", "round": ROUND,
+    save_json(out / "manifest.json", {"experiment": "tahap2/exp02_calib_n", "round": ROUND,
                                       "design": "skripsi/Alif/DESAIN_SIMULASI.md v1 §4(b)", "inputs": hashes,
-                                      "label_policy": V4_LABEL_POLICY, "pool": B8_POOL, "n_grid": N_GRID,
+                                      "label_policy": V4_LABEL_POLICY, "pool": POOL_MODEL_DASAR, "n_grid": N_GRID,
                                       "tau_grid": TAU_GRID, "variants": VARIANTS, "primary_variant": PRIMARY_VARIANT,
                                       "tau_criterion": "balanced log-loss on inner test episodes, tie -> smaller tau",
                                       "exp00_run": str(exp00_dir), "aux_extra_people": extra, "checks": checks,
